@@ -1359,6 +1359,9 @@
 
 .auth-card .brand-lockup {
   margin-bottom: 28px;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
 }
 
 .auth-card h1 {
