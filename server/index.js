@@ -390,8 +390,8 @@ app.post('/api/admin/invitations', requireAuth, requireAdmin, requireDistrict, a
 function applicationById(id, user) {
   const row = db.prepare(`
     SELECT * FROM applications
-    WHERE id = ? AND district = ? COLLATE NOCASE AND (? = 1 OR created_by = ?)
-  `).get(id, user.district, user.district_verified, user.id)
+    WHERE id = ? AND (? = 1 OR district = ? COLLATE NOCASE) AND (? = 1 OR created_by = ?)
+  `).get(id, user.role === 'admin' ? 1 : 0, user.district, user.district_verified, user.id)
   if (!row) return null
   const history = db.prepare(`
     SELECT application_events.kind, application_events.detail, application_events.created_at AS createdAt,
@@ -418,12 +418,22 @@ function applicationById(id, user) {
   }
 }
 
+app.get('/api/districts', requireAuth, requireDistrict, (request, response) => {
+  if (request.user.role !== 'admin') return response.json({ districts: [request.user.district] })
+  const rows = db.prepare('SELECT district FROM users UNION SELECT district FROM applications ORDER BY district').all()
+  response.json({ districts: rows.map((row) => row.district).filter(Boolean) })
+})
+
 app.get('/api/applications', requireAuth, requireDistrict, (request, response) => {
+  const requestedDistrict = cleanString(request.query?.district, 120)
+  const district = request.user.role === 'admin' ? requestedDistrict : request.user.district
+  const districtClause = district ? 'district = ? COLLATE NOCASE AND ' : ''
+  const districtParams = district ? [district] : []
   const rows = db.prepare(`
     SELECT id FROM applications
-    WHERE district = ? COLLATE NOCASE AND (? = 1 OR created_by = ?)
+    WHERE ${districtClause} (? = 1 OR created_by = ?)
     ORDER BY created_at ASC LIMIT 500
-  `).all(request.user.district, request.user.district_verified, request.user.id)
+  `).all(...districtParams, request.user.role === 'admin' || request.user.district_verified ? 1 : 0, request.user.id)
   response.json({ applications: rows.map((row) => applicationById(row.id, request.user)) })
 })
 

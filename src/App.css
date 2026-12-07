@@ -75,6 +75,9 @@
 .workflow-step strong { font-size: 13px; }
 .step-number { background: var(--ref-navy); }
 .queue-card { margin-top: 34px; padding: 30px 32px; }
+.queue-actions { display: flex; align-items: center; gap: 12px; }
+.district-filter select { min-height: 42px; padding: 9px 34px 9px 12px; color: var(--ref-navy); background: #fff; border: 2px solid var(--ref-navy); border-radius: 10px; font-weight: 700; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .panel-heading h2 { color: var(--ref-ink); font-size: 24px; }
 .search-field { border-color: var(--ref-line); border-radius: 10px; }
 .filter-tabs { gap: 12px; }

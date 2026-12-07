@@ -134,6 +134,8 @@ function App() {
   const [authForm, setAuthForm] = useState({ fullName: '', phone: '', email: '', password: '', district: '', invitationCode: '' })
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | CaseStatus | 'completed'>('all')
+  const [districtFilter, setDistrictFilter] = useState('')
+  const [districts, setDistricts] = useState<string[]>([])
   const [showNewCase, setShowNewCase] = useState(false)
   const [caseForm, setCaseForm] = useState({ applicantName: '', village: '', purpose: 'education' as Purpose, annualIncome: '' })
   const [noteDraft, setNoteDraft] = useState('')
@@ -159,12 +161,18 @@ function App() {
   }, [])
 
   const loadApplications = useCallback(async () => {
-    const result = await api<{ applications: Application[] }>('/api/applications')
+    const query = user?.role === 'admin' && districtFilter ? `?district=${encodeURIComponent(districtFilter)}` : ''
+    const result = await api<{ applications: Application[] }>(`/api/applications${query}`)
     setApplications(result.applications)
     setSelectedId((current) => result.applications.some((item) => item.id === current)
       ? current
       : result.applications[0]?.id ?? '')
-  }, [])
+  }, [districtFilter, user?.role])
+
+  useEffect(() => {
+    if (!user) return
+    void api<{ districts: string[] }>('/api/districts').then((result) => setDistricts(result.districts)).catch(appError)
+  }, [appError, user])
 
   useEffect(() => {
     let active = true
@@ -552,7 +560,7 @@ function App() {
           </section>}
 
           <section className="queue-card queue-page">
-            <div className="panel-heading"><div><h2>{t('allCases')}</h2><p className="muted">{visibleApplications.length} / {applications.length}</p></div><button className="button button-secondary compact" onClick={() => { void loadApplications().catch(appError) }}>{t('allCases')}</button></div>
+            <div className="panel-heading"><div><h2>{t('allCases')}</h2><p className="muted">{visibleApplications.length} / {applications.length}</p></div><div className="queue-actions">{user.role === 'admin' && <label className="district-filter"><span className="sr-only">{t('districtFilter')}</span><select value={districtFilter} onChange={(event) => setDistrictFilter(event.target.value)}><option value="">{t('allDistricts')}</option>{districts.map((district) => <option value={district} key={district}>{district}</option>)}</select></label>}<button className="button button-secondary compact" onClick={() => { void loadApplications().catch(appError) }}>{t('refresh')}</button></div></div>
             <label className="search-field"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('search')} /></label>
             <div className="filter-tabs" role="group" aria-label={t('allCases')}>
               {(['all', 'pending', 'returned', 'completed'] as const).map((value) => <button key={value} className={filter === value ? 'filter-tab active' : 'filter-tab'} onClick={() => setFilter(value)}>{t(value === 'all' ? 'allCases' : value === 'completed' ? 'approved' : value)}</button>)}
