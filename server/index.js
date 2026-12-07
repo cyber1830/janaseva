@@ -253,6 +253,11 @@ function requireDistrict(request, response, next) {
   next()
 }
 
+function requireVerifiedDistrict(request, response, next) {
+  if (!request.user.district_verified) return sendError(response, 403, 'Your account is awaiting district administrator approval.')
+  next()
+}
+
 const transaction = (operations) => {
   if (hasSupabaseConfig) {
     operations()
@@ -418,13 +423,13 @@ function applicationById(id, user) {
   }
 }
 
-app.get('/api/districts', requireAuth, requireDistrict, (request, response) => {
+app.get('/api/districts', requireAuth, requireDistrict, requireVerifiedDistrict, (request, response) => {
   if (request.user.role !== 'admin') return response.json({ districts: [request.user.district] })
   const rows = db.prepare('SELECT district FROM users UNION SELECT district FROM applications ORDER BY district').all()
   response.json({ districts: rows.map((row) => row.district).filter(Boolean) })
 })
 
-app.get('/api/applications', requireAuth, requireDistrict, (request, response) => {
+app.get('/api/applications', requireAuth, requireDistrict, requireVerifiedDistrict, (request, response) => {
   const requestedDistrict = cleanString(request.query?.district, 120)
   const district = request.user.role === 'admin' ? requestedDistrict : request.user.district
   const districtClause = district ? 'district = ? COLLATE NOCASE AND ' : ''
@@ -437,7 +442,7 @@ app.get('/api/applications', requireAuth, requireDistrict, (request, response) =
   response.json({ applications: rows.map((row) => applicationById(row.id, request.user)) })
 })
 
-app.post('/api/applications', requireAuth, requireDistrict, (request, response) => {
+app.post('/api/applications', requireAuth, requireDistrict, requireVerifiedDistrict, (request, response) => {
   const applicantName = cleanString(request.body?.applicantName, 120)
   const village = cleanString(request.body?.village, 120)
   const purpose = request.body?.purpose
@@ -468,7 +473,7 @@ function loadCase(request, response, next) {
   next()
 }
 
-app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, loadCase, aiRateLimit, async (request, response) => {
+app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, aiRateLimit, async (request, response) => {
   const application = request.application
   const language = request.body?.language
   if (application.status !== 'pending') return sendError(response, 409, 'AI guidance is available only for applications in progress.')
@@ -569,7 +574,7 @@ function recordEvent(applicationId, actorId, kind, detail = '') {
   db.prepare('UPDATE applications SET updated_at = ? WHERE id = ?').run(createdAt, applicationId)
 }
 
-app.patch('/api/applications/:id/documents/:index', requireAuth, requireDistrict, loadCase, (request, response) => {
+app.patch('/api/applications/:id/documents/:index', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, (request, response) => {
   const index = Number(request.params.index)
   const documents = request.application.documents
   if (request.user.role !== 'field_officer' && request.user.role !== 'reviewer') return sendError(response, 403, 'Only field and review officers can update checklist items.')
@@ -584,7 +589,7 @@ app.patch('/api/applications/:id/documents/:index', requireAuth, requireDistrict
   response.json({ application: applicationById(request.application.id, request.user) })
 })
 
-app.post('/api/applications/:id/notes', requireAuth, requireDistrict, loadCase, (request, response) => {
+app.post('/api/applications/:id/notes', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, (request, response) => {
   const note = cleanString(request.body?.note, 2000)
   if (!note) return sendError(response, 400, 'Enter a field note before saving.')
   if (request.application.status === 'approved' || request.application.status === 'rejected') return sendError(response, 409, 'A completed application cannot be changed.')
@@ -593,7 +598,7 @@ app.post('/api/applications/:id/notes', requireAuth, requireDistrict, loadCase, 
   response.json({ application: applicationById(request.application.id, request.user) })
 })
 
-app.post('/api/applications/:id/advance', requireAuth, requireDistrict, loadCase, (request, response) => {
+app.post('/api/applications/:id/advance', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, (request, response) => {
   const application = request.application
   if (application.status !== 'pending' || application.stage >= 2) return sendError(response, 409, 'This application cannot advance from its current state.')
   const allowedRolesForStage = application.stage === 0 ? new Set(['field_officer']) : new Set(['reviewer'])
@@ -618,7 +623,7 @@ app.post('/api/applications/:id/advance', requireAuth, requireDistrict, loadCase
   response.json({ application: applicationById(application.id, request.user) })
 })
 
-app.post('/api/applications/:id/decisions', requireAuth, requireDistrict, loadCase, (request, response) => {
+app.post('/api/applications/:id/decisions', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, (request, response) => {
   const application = request.application
   const decision = request.body?.decision
   const detail = cleanString(request.body?.reason, 1000)
@@ -636,7 +641,7 @@ app.post('/api/applications/:id/decisions', requireAuth, requireDistrict, loadCa
   response.json({ application: applicationById(application.id, request.user) })
 })
 
-app.post('/api/applications/:id/resubmit', requireAuth, requireDistrict, loadCase, (request, response) => {
+app.post('/api/applications/:id/resubmit', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, (request, response) => {
   const application = request.application
   if (application.status !== 'returned') return sendError(response, 409, 'Only returned applications can be marked resubmitted.')
   const timestamp = nowIso()

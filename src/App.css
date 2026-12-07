@@ -6,6 +6,9 @@
 .app-shell, .auth-page { background: var(--ref-cream); color: var(--ref-ink); }
 .brand-lockup > span.wordmark { display: block !important; }
 .auth-card { border: 1.5px solid var(--ref-line); border-radius: 18px; box-shadow: none; }
+.pending-card { text-align: center; }
+.pending-card .brand-lockup { justify-content: center; }
+.pending-status { margin: 24px 0; padding: 14px 16px; color: #8a4a00; background: #fce8d2; border-radius: 10px; font-weight: 700; }
 .auth-card .button-primary { background: var(--ref-navy) !important; }
 .auth-card .button-primary:hover:not(:disabled) { background: #172d4d; }
 .auth-card h1 { color: var(--ref-ink); }

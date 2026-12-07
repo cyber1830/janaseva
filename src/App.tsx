@@ -125,7 +125,7 @@ function App() {
   const [config, setConfig] = useState<ServiceConfig | null>(null)
   const [applications, setApplications] = useState<Application[]>([])
   const [selectedId, setSelectedId] = useState('')
-  const [screen, setScreen] = useState<'queue' | 'case' | 'decision' | 'flow' | 'otp' | 'mobile'>('queue')
+  const [screen, setScreen] = useState<'queue' | 'case' | 'decision' | 'flow' | 'otp' | 'mobile' | 'pending'>('queue')
   const [ready, setReady] = useState(false)
   const [errorKey, setErrorKey] = useState('')
   const [notice, setNotice] = useState('')
@@ -190,7 +190,7 @@ function App() {
         if (session) {
           setUser(session.user)
           void i18n.changeLanguage(session.user.preferredLanguage)
-          await loadApplications()
+          if (session.user.districtVerified) await loadApplications()
         }
       } catch (reason) {
         if (active) appError(reason)
@@ -283,8 +283,13 @@ function App() {
       const result = await api<{ user: User }>(path, requestBody(body))
       setUser(result.user)
       void i18n.changeLanguage(result.user.preferredLanguage)
-      await loadApplications()
-      setNotice(authMode === 'login' ? t('loginSuccess') : t('accountCreated'))
+      if (result.user.districtVerified) {
+        await loadApplications()
+        setNotice(authMode === 'login' ? t('loginSuccess') : t('accountCreated'))
+      } else {
+        setScreen('pending')
+        setNotice('')
+      }
     } catch (reason) {
       appError(reason)
     } finally {
@@ -465,6 +470,10 @@ function App() {
       )
     }
     return <main className="reference-screen mobile-screen"><h1>{ui('No field tasks yet', 'अभी कोई फील्ड कार्य नहीं है')}</h1></main>
+  }
+
+  if (user && !user.districtVerified) {
+    return <main className="auth-page pending-page"><section className="auth-card pending-card"><div className="brand-lockup"><span className="wordmark">{t('brand')}</span></div><p className="eyebrow">{t('pendingApprovalLabel')}</p><h1>{t('pendingApprovalTitle')}</h1><p className="muted">{t('pendingApprovalDescription', { district: user.district })}</p><div className="pending-status">{t('pendingApprovalStatus')}</div><button className="button button-secondary full-width" onClick={() => void logout()}>{t('logout')}</button></section></main>
   }
 
   if (!user) {
