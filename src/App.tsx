@@ -420,7 +420,7 @@ function App() {
   if (screen === 'flow' && user) {
     return (
       <main className="reference-screen flow-screen">
-        <header className="reference-topbar"><span className="wordmark">Jana<span>seva</span></span><button className="button button-secondary compact" onClick={() => setScreen('queue')}>{ui('Back to queue', 'कतार पर जाएँ')}</button></header>
+        <header className="reference-topbar"><span className="wordmark">{t('brand')}</span><button className="button button-secondary compact" onClick={() => setScreen('queue')}>{ui('Back to queue', 'कतार पर जाएँ')}</button></header>
         <section className="reference-intro"><h1>{ui('Income certificate: case flow', 'आय प्रमाण पत्र प्रक्रिया')}</h1><p>{ui('Every move is logged. Groq only suggests; the officer decides.', 'हर गतिविधि दर्ज होती है। Groq केवल सुझाव देता है; निर्णय अधिकारी का है।')}</p></section>
         <div className="flow-grid">{[
           ['1', ui('Received', 'प्राप्त'), ui('District queue', 'जिला कतार')],
@@ -437,7 +437,7 @@ function App() {
   if (screen === 'otp') {
     return (
       <main className="reference-screen otp-screen">
-        <header className="reference-topbar"><span className="wordmark">Jana<span>seva</span></span><button className="button button-secondary compact" onClick={() => setScreen('flow')}>← {t('processFlow')}</button></header>
+        <header className="reference-topbar"><span className="wordmark">{t('brand')}</span><button className="button button-secondary compact" onClick={() => setScreen('flow')}>← {t('processFlow')}</button></header>
         <section className="reference-intro"><h1>{t('verifyAndEnter')}</h1></section>
         <div className="otp-grid"><article className="reference-card otp-card"><span>{t('otpStep')}</span><p>{t('otpSent', { mobile: user?.mobile || '••••' })}</p><label>{t('otpCode')}<input inputMode="numeric" maxLength={6} placeholder={t('otpPlaceholder')} /></label><div className="reference-actions"><button className="button button-primary" onClick={() => setScreen('queue')}>{t('verify')}</button><button className="button button-secondary">{t('resend')}</button></div></article><article className="reference-card otp-card"><span>{t('roleStep')}</span><p>{t('multipleRolesHint')}</p><label>{t('district')}<select defaultValue=""><option value="" disabled>{t('selectDistrict')}</option>{user?.district && <option value={user.district}>{user.district}</option>}</select></label><span>{t('actingAs')}</span><div className="role-options"><button>{t('roles.admin')}</button><button>{t('roles.field_officer')}</button><button>{t('roles.reviewer')}</button><button>{t('roles.authority')}</button></div><button className="button button-primary full-width" onClick={() => setScreen('queue')}>{t('openQueue')}</button></article></div>
         <p className="reference-footnote">{t('sessionNotice')}</p>
@@ -469,8 +469,7 @@ function App() {
           </select>
         </div>
         <section className="auth-card">
-          <div className="brand-lockup"><span className="wordmark">Jana<span>seva</span></span></div>
-          <p className="eyebrow">{t('overview')}</p>
+          <div className="brand-lockup"><span className="wordmark">{t('brand')}</span></div>
           <h1>{t(authMode === 'login' ? 'loginTitle' : 'registerTitle')}</h1>
           <p className="muted">{t(authMode === 'login' ? 'loginDescription' : 'registerDescription')}</p>
           <form className="stack-form" onSubmit={handleAuth}>
@@ -499,7 +498,7 @@ function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand-lockup" href="#" aria-label={t('brand')}>
-          <span className="wordmark">Jana<span>seva</span></span>
+          <span className="wordmark">{t('brand')}</span>
         </a>
         <div className="topbar-right">
           <button className="button button-secondary compact flow-nav" onClick={() => setScreen('flow')}>{t('processFlow')}</button>
