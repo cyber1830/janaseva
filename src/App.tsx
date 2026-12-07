@@ -72,6 +72,7 @@ type Invitation = {
   usedAt: string | null
   createdAt: string
 }
+type PendingUser = { id: string; email: string; fullName: string; district: string; role: Role; createdAt: string }
 
 class ApiError extends Error {
   readonly status: number
@@ -147,6 +148,7 @@ function App() {
   const [decisionReason, setDecisionReason] = useState('')
   const [inviteForm, setInviteForm] = useState({ email: '', role: 'reviewer' as Exclude<Role, 'admin'> })
   const [invitations, setInvitations] = useState<Invitation[]>([])
+  const [pendingUsers, setPendingUsers] = useState<PendingUser[]>([])
   const [invitationCode, setInvitationCode] = useState('')
 
   const language: Language = i18n.language.startsWith('hi') ? 'hi' : 'en'
@@ -214,8 +216,11 @@ function App() {
 
   useEffect(() => {
     if (user?.role !== 'admin') return
-    api<{ invitations: Invitation[] }>('/api/admin/invitations')
-      .then((result) => setInvitations(result.invitations))
+    Promise.all([
+      api<{ invitations: Invitation[] }>('/api/admin/invitations'),
+      api<{ users: PendingUser[] }>('/api/admin/pending-users'),
+    ])
+      .then(([invitationResult, pendingResult]) => { setInvitations(invitationResult.invitations); setPendingUsers(pendingResult.users) })
       .catch(appError)
   }, [appError, user])
 
@@ -422,6 +427,19 @@ function App() {
     }
   }
 
+  const approveUser = async (id: string) => {
+    setBusy(true)
+    try {
+      await api(`/api/admin/users/${id}/approve`, requestBody({}))
+      setPendingUsers((current) => current.filter((pendingUser) => pendingUser.id !== id))
+      setNotice(t('accountApproved'))
+    } catch (reason) {
+      appError(reason)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -556,6 +574,7 @@ function App() {
           </section>
 
           {user.role === 'admin' && <section className="admin-card">
+            {pendingUsers.length > 0 && <div className="pending-users"><div><p className="eyebrow">{t('pendingApprovals')}</p><p className="muted">{t('pendingApprovalsHint')}</p></div>{pendingUsers.map((pendingUser) => <div className="pending-user-row" key={pendingUser.id}><span><strong>{pendingUser.fullName}</strong><small>{pendingUser.email} · {pendingUser.district} · {roleLabel(pendingUser.role)}</small></span><button className="button button-primary compact" disabled={busy} onClick={() => void approveUser(pendingUser.id)}>{t('approveAccount')}</button></div>)}</div>}
             <div><p className="eyebrow">{t('createInvite')}</p><p className="muted">{t('inviteDescription')}</p></div>
             <form className="invite-form" onSubmit={createInvitation}>
               <label>{t('inviteEmail')}<input type="email" required maxLength={254} value={inviteForm.email} onChange={(event) => setInviteForm({ ...inviteForm, email: event.target.value })} /></label>

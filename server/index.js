@@ -392,6 +392,21 @@ app.post('/api/admin/invitations', requireAuth, requireAdmin, requireDistrict, a
   response.status(201).json({ invitationCode, expiresAt })
 })
 
+app.get('/api/admin/pending-users', requireAuth, requireAdmin, (_request, response) => {
+  const users = db.prepare(`
+    SELECT id, email, full_name AS fullName, district, role, created_at AS createdAt
+    FROM users WHERE district_verified = 0 ORDER BY created_at ASC LIMIT 100
+  `).all()
+  response.json({ users })
+})
+
+app.post('/api/admin/users/:id/approve', requireAuth, requireAdmin, (request, response) => {
+  const result = db.prepare('UPDATE users SET district_verified = 1 WHERE id = ? AND district_verified = 0').run(request.params.id)
+  if (!(result.changes ?? result.rowCount)) return sendError(response, 404, 'Pending account not found.')
+  const user = db.prepare('SELECT id, email, full_name AS fullName, district, role, district_verified AS districtVerified FROM users WHERE id = ?').get(request.params.id)
+  response.json({ user })
+})
+
 function applicationById(id, user) {
   const row = db.prepare(`
     SELECT * FROM applications
