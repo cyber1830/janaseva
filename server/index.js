@@ -514,7 +514,7 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
       body: JSON.stringify({
         model: groqModel,
         temperature: 0.2,
-        max_tokens: 300,
+        max_tokens: groqModel.includes('gpt-oss') ? 800 : 300,
         ...(groqModel.includes('gpt-oss') ? {} : { response_format: { type: 'json_object' } }),
         messages: [
           {
