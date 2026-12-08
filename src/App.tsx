@@ -74,6 +74,30 @@ type Invitation = {
 }
 type PendingUser = { id: string; email: string; fullName: string; district: string; role: Role; createdAt: string }
 
+function normalizeApplication(application: Application): Application {
+  return {
+    ...application,
+    applicantName: String(application.applicantName ?? ''),
+    village: String(application.village ?? ''),
+    district: String(application.district ?? ''),
+    documents: Array.isArray(application.documents) ? application.documents.filter(Boolean).map((document) => ({
+      name: String(document?.name ?? ''),
+      status: document?.status === 'verified' ? 'verified' : 'pending',
+    })) : [],
+    history: Array.isArray(application.history) ? application.history.filter(Boolean).map((entry) => ({
+      kind: String(entry?.kind ?? 'event'),
+      detail: String(entry?.detail ?? ''),
+      createdAt: String(entry?.createdAt ?? application.updatedAt ?? application.createdAt ?? new Date().toISOString()),
+      actorName: String(entry?.actorName ?? ''),
+      actorRole: entry?.actorRole ?? 'field_officer',
+    })) : [],
+    fieldNote: String(application.fieldNote ?? ''),
+    annualIncome: Number(application.annualIncome ?? 0),
+    stage: application.stage === 1 || application.stage === 2 ? application.stage : 0,
+    status: application.status === 'returned' || application.status === 'approved' || application.status === 'rejected' ? application.status : 'pending',
+  }
+}
+
 class ApiError extends Error {
   readonly status: number
 
@@ -166,10 +190,11 @@ function App() {
   const loadApplications = useCallback(async () => {
     const query = user?.role === 'admin' && districtFilter ? `?district=${encodeURIComponent(districtFilter)}` : ''
     const result = await api<{ applications: Application[] }>(`/api/applications${query}`)
-    setApplications(result.applications)
-    setSelectedId((current) => result.applications.some((item) => item.id === current)
+    const safeApplications = Array.isArray(result.applications) ? result.applications.map(normalizeApplication) : []
+    setApplications(safeApplications)
+    setSelectedId((current) => safeApplications.some((item) => item.id === current)
       ? current
-      : result.applications[0]?.id ?? '')
+      : safeApplications[0]?.id ?? '')
   }, [districtFilter, user?.role])
 
   useEffect(() => {
@@ -614,6 +639,8 @@ function App() {
           </section>
         </>}
 
+        {screen === 'case' && !selected && <section className="detail-card empty-state"><FileText size={25} /><strong>{t('noCases')}</strong><span>{t('noCasesHint')}</span><button className="button button-secondary" onClick={() => setScreen('queue')}>{t('backToQueue')}</button></section>}
+
         {screen === 'case' && selected && <>
           <div className="screen-toolbar">
             <button className="button button-secondary compact" onClick={() => { setNoteDraft(''); setScreen('queue') }}><ArrowLeft size={16} />{t('backToQueue')}</button>
@@ -662,6 +689,8 @@ function App() {
             {selected.status === 'returned' && <div className="action-bar"><button className="button button-secondary" disabled={busy} onClick={() => void updateApplication('/resubmit', { method: 'POST' }, t('actionSaved'))}>{t('resubmit')}<ArrowRight size={16} /></button></div>}
           </section>
         </>}
+
+        {screen === 'decision' && !selected && <section className="detail-card empty-state"><FileText size={25} /><strong>{t('noCases')}</strong><span>{t('noCasesHint')}</span><button className="button button-secondary" onClick={() => setScreen('queue')}>{t('backToQueue')}</button></section>}
 
         {screen === 'decision' && selected && <>
           <div className="screen-toolbar">
