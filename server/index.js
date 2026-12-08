@@ -491,6 +491,7 @@ function loadCase(request, response, next) {
 app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, requireVerifiedDistrict, loadCase, aiRateLimit, async (request, response) => {
   const application = request.application
   const language = request.body?.language
+  const mode = request.body?.mode === 'attention' ? 'attention' : 'guidance'
   if (application.status !== 'pending') return sendError(response, 409, 'AI guidance is available only for applications in progress.')
   if (language !== 'en' && language !== 'hi') return sendError(response, 400, 'Select a supported guidance language.')
 
@@ -526,6 +527,7 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
               'Write like an experienced district office colleague giving a quick handoff: natural, direct, and practical.',
               'Avoid robotic phrases, corporate wording, filler, headings, emojis, and phrases such as AI suggests or please consider.',
               'Use simple field-worker language. Prefer direct verbs such as check, ask, record, confirm, or attach.',
+              mode === 'attention' ? 'Start with the single most important thing that needs attention right now, then give two practical follow-up actions.' : 'Give three practical checks for this workflow step.',
               'Use only the supplied workflow step and checklist names/statuses.',
               'This application does not store or expose uploaded files. Checklist statuses are tracking markers, not proof that documents exist, are readable, or are sufficient.',
               'Never claim to have seen files, field evidence, or local rules. Do not invent legal requirements.',
@@ -541,6 +543,7 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
               step: stageNames[application.stage],
               checklist,
               language: language === 'hi' ? 'Hindi' : 'English',
+              mode,
             }),
           },
         ],

@@ -110,6 +110,8 @@
   "aiAssistance": "चरण के लिए AI सहायता",
   "aiSuggestions": "AI सुझाव",
   "getAiGuidance": "AI सुझाव लें",
+  "whatNeedsAttention": "अभी किस पर ध्यान दें?",
+  "attentionResult": "अभी ध्यान देने योग्य बातें",
   "aiGenerating": "सुझाव तैयार हो रहे हैं…",
   "aiNotConfigured": "AI सुझाव अभी उपलब्ध नहीं हैं। कृपया प्रशासक से संपर्क करें।",
   "aiRequestFailed": "AI सहायता अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।",

@@ -110,6 +110,8 @@
   "aiAssistance": "AI step assistance",
   "aiSuggestions": "AI suggestions",
   "getAiGuidance": "Get AI suggestions",
+  "whatNeedsAttention": "What needs attention?",
+  "attentionResult": "Current attention points",
   "aiGenerating": "Generating suggestions…",
   "aiNotConfigured": "AI suggestions are currently unavailable. Please contact your administrator.",
   "aiRequestFailed": "AI assistance is temporarily unavailable. Try again later.",

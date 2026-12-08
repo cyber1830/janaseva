@@ -142,6 +142,7 @@ function App() {
   const [noteDraft, setNoteDraft] = useState('')
   const [checklistOverrides, setChecklistOverrides] = useState<Record<string, boolean>>({})
   const [aiGuidance, setAiGuidance] = useState<{ caseId: string; stage: number; suggestions: string[] } | null>(null)
+  const [aiMode, setAiMode] = useState<'guidance' | 'attention'>('guidance')
   const [aiError, setAiError] = useState<{ caseId: string; stage: number; key: string } | null>(null)
   const [aiBusy, setAiBusy] = useState(false)
   const [decision, setDecision] = useState<'approve' | 'reject' | 'return' | null>(null)
@@ -364,17 +365,18 @@ function App() {
     }
   }
 
-  const requestAiGuidance = async () => {
+  const requestAiGuidance = async (mode: 'guidance' | 'attention' = 'guidance') => {
     if (!selected) return
     const caseId = selected.id
     const stage = selected.stage
     setAiBusy(true)
+    setAiMode(mode)
     setAiError(null)
     setAiGuidance(null)
     try {
       const result = await api<{ suggestions: string[] }>(
         `/api/applications/${caseId}/guidance`,
-        requestBody({ language }),
+        requestBody({ language, mode }),
       )
       setAiGuidance({ caseId, stage, suggestions: result.suggestions })
     } catch (reason) {
@@ -637,14 +639,16 @@ function App() {
 
             <section className="guidance-card ai-guidance-card">
               <div className="guidance-heading"><span><Sparkles size={16} /></span><div><strong>{t('aiAssistance')}</strong><small>{t('advisoryOnly')}</small></div></div>
-              <button className="button button-secondary compact" disabled={aiBusy || !config.aiEnabled || selected.status !== 'pending'} onClick={() => void requestAiGuidance()}>
-                {t(aiBusy ? 'aiGenerating' : 'getAiGuidance')}
-              </button>
+              <div className="ai-actions"><button className="button button-secondary compact" disabled={aiBusy || !config.aiEnabled || selected.status !== 'pending'} onClick={() => void requestAiGuidance('guidance')}>
+                {t(aiBusy && aiMode === 'guidance' ? 'aiGenerating' : 'getAiGuidance')}
+              </button><button className="button button-primary compact" disabled={aiBusy || !config.aiEnabled || selected.status !== 'pending'} onClick={() => void requestAiGuidance('attention')}>
+                {t(aiBusy && aiMode === 'attention' ? 'aiGenerating' : 'whatNeedsAttention')}
+              </button></div>
               {!config.aiEnabled && <p className="ai-message" role="status">{t('aiNotConfigured')}</p>}
               {aiError?.caseId === selected.id && aiError.stage === selected.stage && <p className="ai-message" role="alert">{t(aiError.key)}</p>}
-              {aiGuidance?.caseId === selected.id && aiGuidance.stage === selected.stage && <ol className="ai-suggestions" aria-label={t('aiSuggestions')}>
+              {aiGuidance?.caseId === selected.id && aiGuidance.stage === selected.stage && <><strong className="ai-result-label">{t(aiMode === 'attention' ? 'attentionResult' : 'aiSuggestions')}</strong><ol className="ai-suggestions" aria-label={t('aiSuggestions')}>
                 {aiGuidance.suggestions.map((suggestion, index) => <li key={index}>{suggestion}</li>)}
-              </ol>}
+              </ol></>}
             </section>
 
             <section className="detail-section"><div className="section-title"><div><h3>{t('fieldNote')}</h3><p>{t('fieldNoteHint')}</p></div></div>{selected.fieldNote && <blockquote>{selected.fieldNote}</blockquote>}<form className="note-form" onSubmit={saveNote}><textarea rows={3} maxLength={2000} value={noteDraft} onChange={(event) => setNoteDraft(event.target.value)} placeholder={t('fieldNotePlaceholder')} disabled={selected.status === 'approved' || selected.status === 'rejected'} /><button className="button button-secondary compact" disabled={busy || !noteDraft.trim()}>{t('saveNote')}</button></form></section>

@@ -107,6 +107,8 @@
 .detail-top h2 { color: var(--ref-ink); font-size: clamp(28px, 4vw, 46px); letter-spacing: -1.2px; }
 .detail-section { border-top-color: var(--ref-line); }
 .guidance-card { background: #fffaf4; border: 2px solid var(--ref-orange); border-radius: 16px; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ai-result-label { display: block; margin-top: 18px; color: var(--ref-orange); }
 .guidance-heading strong { color: var(--ref-orange); }
 .action-bar { border-top-color: var(--ref-line); }
 .auth-page { background: var(--ref-cream); }
