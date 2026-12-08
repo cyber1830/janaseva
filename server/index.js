@@ -515,7 +515,7 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
         model: groqModel,
         temperature: 0.2,
         max_tokens: 300,
-        response_format: { type: 'json_object' },
+        ...(groqModel.includes('gpt-oss') ? {} : { response_format: { type: 'json_object' } }),
         messages: [
           {
             role: 'system',
@@ -582,7 +582,8 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
   }
   let parsedGuidance
   try {
-    parsedGuidance = JSON.parse(guidance)
+    const jsonText = guidance.match(/\{[\s\S]*\}/)?.[0] ?? guidance
+    parsedGuidance = JSON.parse(jsonText)
   } catch (error) {
     console.error('Groq guidance response did not match the requested JSON format.', error)
     return sendError(response, 502, 'AI guidance returned an invalid format. Try again later.')
