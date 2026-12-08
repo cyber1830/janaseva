@@ -558,7 +558,14 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
         : groqResponse.status === 429
           ? 'The Groq quota or rate limit has been reached.'
           : 'The Groq model or request format was rejected.'
-    return sendError(response, 502, `AI provider rejected the request (${groqResponse.status}). ${providerHint}`)
+    let providerDetail = ''
+    try {
+      const parsedError = JSON.parse(providerError)
+      providerDetail = cleanString(parsedError?.error?.message ?? parsedError?.message, 240)
+    } catch {
+      providerDetail = ''
+    }
+    return sendError(response, 502, `AI provider rejected the request (${groqResponse.status}). ${providerHint}${providerDetail ? ` Details: ${providerDetail}` : ''}`)
   }
 
   let result
