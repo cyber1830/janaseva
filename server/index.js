@@ -551,7 +551,14 @@ app.post('/api/applications/:id/guidance', requireAuth, requireDistrict, require
   if (!groqResponse.ok) {
     const providerError = await groqResponse.text().catch(() => '')
     console.error(`Groq guidance request returned HTTP ${groqResponse.status}: ${providerError.slice(0, 500)}`)
-    return sendError(response, 502, 'AI provider rejected the request. Check the Groq key, model access, quota, and server logs.')
+    const providerHint = groqResponse.status === 401
+      ? 'The Groq API key is invalid or expired.'
+      : groqResponse.status === 403
+        ? 'The configured Groq model is not available to this key.'
+        : groqResponse.status === 429
+          ? 'The Groq quota or rate limit has been reached.'
+          : 'The Groq model or request format was rejected.'
+    return sendError(response, 502, `AI provider rejected the request (${groqResponse.status}). ${providerHint}`)
   }
 
   let result
